@@ -1,0 +1,10 @@
+url             = "https://www.youtube.com/playlist?list=PLdFhlvDF1TMXAWN9SA2iOFn3gzLs87AqW"
+output_dir      = "./music"
+temp_dir        = "./temp"
+filename_template = "{track} - {artist} - {title}"
+regex_flags     = "i"
+title_regex     = "(?P<track>\\d+) - (?P<artist>.+?) - (?P<title>.+?)(?:\\s*\\(?(?:\\w+\\s+)?covers?\\)?|\\s*\\(\\w+\\))?\\s*\\["
+album           = "Covers"
+album_artist    = "IMY2"
+noise           = "-50dB"
+
