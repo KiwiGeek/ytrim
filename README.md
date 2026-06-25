@@ -52,7 +52,7 @@ sudo apt install ffmpeg
 
 ## Installation
 
-No installer needed. Just place `playlist_dl.py` in any folder and run it from a terminal.
+No installer needed. Just place `ytrim.py` in any folder and run it from a terminal.
 
 ---
 
@@ -98,6 +98,7 @@ Command-line arguments always take priority over values in the config file. See 
 | `--temp-dir DIR` | auto (deleted on exit) | Working directory for intermediate files. Setting this makes the folder persist between runs so already-downloaded tracks are reused — useful for resuming interrupted downloads |
 | `--bitrate KBPS` | `0` (VBR best) | MP3 encoding bitrate: `128`, `192`, `256`, `320`, or `0` for VBR best quality |
 | `--playlist-items SPEC` | all | Which items to download — see [Downloading part of a playlist](#downloading-part-of-a-playlist) |
+| `--ignore ID [ID ...]` | none | One or more YouTube video IDs to skip entirely — not downloaded, not processed. Can also be set as a list in the config file |
 | `--keep-temp` | off | Keep the intermediate files in the temp folder after the script exits |
 | `--overwrite` | off | Re-process and overwrite output files that already exist. By default, tracks whose output file is already present are skipped |
 | `-v`, `--verbose` | off | Print detailed per-track progress (stem, tags, output path). By default only progress bars are shown |
@@ -292,6 +293,48 @@ A fully annotated example covering every available key is in [`config.example.to
 
 ---
 
+## Ignoring tracks
+
+To skip specific tracks entirely — they won't be downloaded or processed — pass `--ignore` on the command line:
+
+```
+python ytrim.py "https://..." --ignore abc123defgh xyz456uvwxy
+```
+
+Or add an `ignore` list to your config file (more practical for permanent exclusions):
+
+```toml
+ignore = ["abc123defgh", "xyz456uvwxy"]
+```
+
+The video ID is the `v=` parameter in any YouTube URL, e.g. `watch?v=abc123defgh`. Ignored tracks are filtered out before downloading, so they won't appear in the temp folder.
+
+> **Note:** Per-track metadata fixes (`[overrides]`) are config-file only — they're too structured to express as CLI flags. See [Per-track overrides](#per-track-overrides).
+
+---
+
+## Per-track overrides
+
+Sometimes a video title is simply wrong and no regex can fix it. Add an `[overrides]` block to your config file, keyed by the 11-character YouTube video ID:
+
+```toml
+[overrides.ZHVa_a8FzE8]
+artist = "The Kid LAROI, Justin Bieber"
+title  = "STAY"
+
+[overrides.anotherVideoId]
+title = "Correct Title"
+year  = "2023"
+```
+
+Supported fields: `title`, `artist`, `album_artist`, `album`, `track`, `year`, `genre`.
+
+These are applied **after** everything else — regex, tag overrides, YouTube metadata — so they always win. The corrected values are used for both the ID3 tags and the output filename. Re-running with `--overwrite` will re-process the track with the fixed tags.
+
+The video ID is visible in any YouTube URL (`watch?v=ZHVa_a8FzE8`) and is also printed next to the track in verbose mode (`-v`).
+
+---
+
 ## Downloading part of a playlist
 
 The `--playlist-items` flag (or `playlist_items` in a config file) accepts a range or list:
@@ -325,4 +368,4 @@ Raise the `--noise` threshold closer to zero (e.g. `--noise -25dB`).
 Test your pattern against a real title using [regex101.com](https://regex101.com) with the Python flavour selected. Remember the regex is matched against a string like `057 - Video Title [videoId]`, not just the bare YouTube title. Run with a single video URL first so you can iterate quickly.
 
 **Only 100 items downloaded from a large playlist**
-This should no longer happen — the script fetches the full playlist index via the YouTube API before starting downloads. If you still see it, make sure you are running the latest version of `playlist_dl.py`.
+This should no longer happen — the script fetches the full playlist index via the YouTube API before starting downloads. If you still see it, make sure you are running the latest version of `ytrim.py`.

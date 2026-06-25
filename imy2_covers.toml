@@ -1,10 +1,18 @@
 url             = "https://www.youtube.com/playlist?list=PLdFhlvDF1TMXAWN9SA2iOFn3gzLs87AqW"
-output_dir      = "./music"
+output_dir      = '~\OneDrive\My Music\IMY2\Covers'
 temp_dir        = "./temp"
-filename_template = "{track} - {artist} - {title}"
+filename_template = "{artist} - {title}"
 regex_flags     = "i"
 title_regex     = "(?P<track>\\d+) - (?P<artist>.+?) - (?P<title>.+?)(?:\\s*\\(?(?:\\w+\\s+)?covers?\\)?|\\s*\\(\\w+\\))?\\s*\\["
 album           = "Covers"
 album_artist    = "IMY2"
 noise           = "-50dB"
+ignore          = ["B_wd-ajoE6Q","1IywOvBtC9c", "wzBTWb-TVY8","FvXHuRW6uFw", "v8RsJ19xEvY", "2cgp2I2HrEw", "kmw3RkUxdmQ"]
 
+# Per-track overrides keyed by YouTube video ID.
+# Use these to fix individual tracks where the title is wrong or the regex
+# can't extract the right values.
+[overrides.5yDOz14Upqg]
+artist = "The Kid LAROI, Justin Bieber"
+title  = "STAY"
+ 

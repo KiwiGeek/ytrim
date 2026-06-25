@@ -1,4 +1,4 @@
-# playlist_dl configuration file
+# ytrim configuration file
 # Copy this file, fill in your values, and run:
 #
 #   python ytrim.py --config your_config.toml
@@ -84,6 +84,22 @@ regex_flags = "i"
 # track        = ""
 # year         = ""
 # genre        = ""
+
+# ── Ignore list ──────────────────────────────────────────────────────────────
+#
+# Video IDs to skip entirely — not downloaded, not processed.
+# ignore = ["videoId1", "videoId2"]
+
+# ── Per-track overrides ───────────────────────────────────────────────────────
+#
+# Fix individual tracks where the title is wrong or the regex can't extract the
+# right values.  Key each block by the 11-character YouTube video ID.
+# Supported fields: title | artist | album_artist | album | track | year | genre
+# These are applied last and win over everything else (regex, tag overrides, YouTube metadata).
+#
+# [overrides.ZHVa_a8FzE8]
+# artist = "The Kid LAROI, Justin Bieber"
+# title  = "STAY"
 
 # ── Verbosity ────────────────────────────────────────────────────────────────
 

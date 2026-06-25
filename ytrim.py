@@ -230,6 +230,9 @@ def parse_args() -> argparse.Namespace:
     ov.add_argument("--year",         default=cfg.get("year"),         metavar="TEXT", help="Override year (TDRC)")
     ov.add_argument("--genre",        default=cfg.get("genre"),        metavar="TEXT", help="Override genre (TCON)")
 
+    p.add_argument("--ignore", nargs="+", default=cfg.get("ignore", []), metavar="ID",
+                   help="One or more YouTube video IDs to skip entirely. "
+                        "Can also be set as a list in the config file.")
     p.add_argument("--keep-temp", action="store_true",
                    default=_bool_from_config(cfg.get("keep_temp", False)),
                    help="(Debug) copy pre-trim files into the output directory.")
@@ -245,6 +248,14 @@ def parse_args() -> argparse.Namespace:
 
     if not args.url:
         p.error("url is required (on the command line or via 'url' in the config file)")
+
+    args.ignore = set(args.ignore)
+
+    # Per-video-ID overrides — too structured for CLI flags, config only.
+    args.overrides = {
+        vid: {k: str(v).strip() for k, v in fields.items()}
+        for vid, fields in cfg.get("overrides", {}).items()
+    }
 
     return args
 
@@ -833,15 +844,15 @@ def main() -> None:
 
     title_regex = compile_regex(args.title_regex, args.regex_flags) if args.title_regex else None
 
-    output_dir = Path(args.output_dir)
+    output_dir = Path(args.output_dir).expanduser()
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if args.temp_dir:
-        temp_dir = Path(args.temp_dir)
+        temp_dir = Path(args.temp_dir).expanduser()
         temp_dir.mkdir(parents=True, exist_ok=True)
         _temp_ctx = None
     else:
-        _tmp_obj = tempfile.TemporaryDirectory(prefix="playlist_dl_")
+        _tmp_obj = tempfile.TemporaryDirectory(prefix="ytrim_")
         temp_dir = Path(_tmp_obj.name)
         _temp_ctx = _tmp_obj
 
@@ -856,6 +867,14 @@ def main() -> None:
             print(f"{'='*60}\n")
 
         entries = get_playlist_entries(args.url, args.playlist_items, args.verbose)
+
+        if args.ignore:
+            before = len(entries)
+            entries = [e for e in entries if e["id"] not in args.ignore]
+            skipped = before - len(entries)
+            if skipped:
+                print(f"  Ignored      {skipped} track(s) (ignore list)")
+
         entries_by_id = {e["id"]: e for e in entries}
 
         mp3_files = download_entries(entries, temp_dir, args.bitrate, args.verbose)
@@ -871,6 +890,14 @@ def main() -> None:
             flat_entry = entries_by_id.get(video_id, {})
 
             tags = resolve_tags(mp3, info, flat_entry, title_regex, args)
+
+            # Per-video overrides win over everything else
+            per_track = args.overrides.get(video_id, {})
+            if per_track:
+                tags.update(per_track)
+                if args.verbose:
+                    print(f"\n  [{video_id}] applying overrides: {per_track}")
+
             out_name = build_output_filename(args.filename_template, tags)
             out_path = output_dir / out_name
 
