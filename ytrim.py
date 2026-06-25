@@ -8,10 +8,13 @@ Requirements:
     ffmpeg must be on PATH (https://ffmpeg.org/download.html)
 
 Usage:
-    python ytrim.py <playlist_url> [options]
+    python ytrim.py <url> [url ...] [options]
 
 Examples:
     python ytrim.py "https://youtube.com/playlist?list=PL..." -o ./music
+
+    # Individual videos or a mix of playlists and videos:
+    python ytrim.py "https://youtu.be/abc123" "https://youtu.be/def456" -o ./music
 
     # Extract tags from the downloaded filename (which includes playlist index):
     python ytrim.py "..." \\
@@ -170,9 +173,13 @@ def parse_args() -> argparse.Namespace:
                    help="Path to a TOML config file. CLI arguments override config values. "
                         "See config.example.toml for the full list of keys.")
 
-    # url is optional so it can live in the config file
-    p.add_argument("url", nargs="?", default=cfg.get("url"),
-                   help="YouTube playlist (or single video) URL")
+    # url(s) — one or more positional args, or a string/list in the config file
+    cfg_urls = cfg.get("url", [])
+    if isinstance(cfg_urls, str):
+        cfg_urls = [cfg_urls] if cfg_urls else []
+    p.add_argument("url", nargs="*", default=cfg_urls,
+                   help="One or more YouTube playlist or video URLs. "
+                        "Can be omitted if 'url' is set in the config file.")
     p.add_argument("-o", "--output-dir", default=cfg.get("output_dir", "."), metavar="DIR",
                    help="Directory to save finished files (default: current dir)")
     p.add_argument("--bitrate", default=cfg.get("bitrate", "0"), metavar="KBPS",
@@ -247,7 +254,7 @@ def parse_args() -> argparse.Namespace:
     args = p.parse_args()
 
     if not args.url:
-        p.error("url is required (on the command line or via 'url' in the config file)")
+        p.error("at least one URL is required (on the command line or via 'url' in the config file)")
 
     args.ignore = set(args.ignore)
 
@@ -431,19 +438,8 @@ def fetch_entries_ytdlp(url: str) -> list[dict]:
     return entries
 
 
-def get_playlist_entries(url: str, playlist_items: str | None, verbose: bool) -> list[dict]:
-    """
-    Phase 1: fetch the full playlist index.
-
-    Strategy:
-      1. If the URL contains a playlist ID, use the InnerTube API to walk all
-         continuation pages — yt-dlp stops at 100 (one page) due to a lazy-
-         pagination bug; InnerTube follows every page reliably.
-      2. If InnerTube fails or returns nothing (e.g. single-video URL), fall
-         back to yt-dlp's flat extraction.
-    """
-    print("  Fetching playlist index …", end="", flush=True)
-
+def _fetch_entries_for_url(url: str, verbose: bool) -> list[dict]:
+    """Fetch entries for a single URL — playlist or individual video."""
     playlist_id = _extract_playlist_id(url)
     entries: list[dict] = []
 
@@ -452,26 +448,46 @@ def get_playlist_entries(url: str, playlist_items: str | None, verbose: bool) ->
 
     if not entries:
         if verbose:
-            print("\n  (falling back to yt-dlp flat extraction)", flush=True)
+            print("\n  (using yt-dlp flat extraction)", flush=True)
         entries = fetch_entries_ytdlp(url)
 
-    if not entries:
-        print()
-        sys.exit("Could not fetch any playlist entries — check the URL.")
+    return entries
 
-    total = len(entries)
+
+def get_playlist_entries(urls: list[str], playlist_items: str | None, verbose: bool) -> list[dict]:
+    """
+    Phase 1: fetch the full entry list from one or more URLs.
+    Each URL may be a playlist or an individual video. Entries from multiple
+    sources are combined and re-numbered sequentially.
+    """
+    label = "source" if len(urls) == 1 else f"{len(urls)} sources"
+    print(f"  Fetching {label} …", end="", flush=True)
+
+    all_entries: list[dict] = []
+    for url in urls:
+        entries = _fetch_entries_for_url(url, verbose)
+        if not entries:
+            print()
+            sys.exit(f"Could not fetch any entries from: {url}")
+        all_entries.extend(entries)
+
+    # Re-number sequentially so track indices are contiguous across all sources
+    for i, entry in enumerate(all_entries, 1):
+        entry["playlist_index"] = i
+
+    total = len(all_entries)
 
     if playlist_items:
         indices = parse_item_spec(playlist_items, total)
         if not indices:
             print()
-            sys.exit(f"--playlist-items '{playlist_items}' matched nothing in a {total}-item playlist.")
-        entries = [entries[i] for i in indices]
-        print(f"  {len(entries)}/{total} tracks selected ({playlist_items})", flush=True)
+            sys.exit(f"--playlist-items '{playlist_items}' matched nothing in a {total}-item list.")
+        all_entries = [all_entries[i] for i in indices]
+        print(f"  {len(all_entries)}/{total} tracks selected ({playlist_items})", flush=True)
     else:
         print(f"  {total} track(s) found", flush=True)
 
-    return entries
+    return all_entries
 
 
 class _YtdlpLogger:

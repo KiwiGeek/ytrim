@@ -59,10 +59,10 @@ No installer needed. Just place `ytrim.py` in any folder and run it from a termi
 ## Basic usage
 
 ```
-python ytrim.py "<playlist_url>" -o ./music
+python ytrim.py "<url>" [<url> ...] -o ./music
 ```
 
-Replace `<playlist_url>` with the full URL of a YouTube playlist or video. The `-o` flag sets the output folder (created automatically if it doesn't exist).
+Pass one or more YouTube playlist or video URLs. Individual videos and playlists can be mixed freely — entries are combined into a single run and numbered sequentially. The `-o` flag sets the output folder (created automatically if it doesn't exist).
 
 ### Using a config file
 
@@ -88,7 +88,7 @@ Command-line arguments always take priority over values in the config file. See 
 
 | Argument | Description |
 |---|---|
-| `url` | YouTube playlist or video URL. Can be omitted if `url` is set in a config file |
+| `url [url ...]` | One or more YouTube playlist or video URLs. Mix freely — individual videos and playlists are combined into a single run. Can be omitted if `url` is set in the config file |
 
 ### General options
 
@@ -285,6 +285,19 @@ Then run:
 
 ```
 python ytrim.py --config covers.toml
+```
+
+The `url` key accepts either a single string or a list of strings:
+
+```toml
+# Single URL
+url = "https://www.youtube.com/playlist?list=PL..."
+
+# Multiple URLs (playlists and/or individual videos)
+url = [
+    "https://www.youtube.com/playlist?list=PL...",
+    "https://www.youtube.com/watch?v=abc123",
+]
 ```
 
 **Key names** use underscores (not hyphens), matching the long flag names with `--` removed and `-` replaced by `_`. For example, `--output-dir` becomes `output_dir`, `--set-album-artist` becomes `set_album_artist`.

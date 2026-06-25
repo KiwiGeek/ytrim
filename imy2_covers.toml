@@ -1,4 +1,17 @@
-url             = "https://www.youtube.com/playlist?list=PLdFhlvDF1TMXAWN9SA2iOFn3gzLs87AqW"
+url             = [
+    "https://www.youtube.com/watch?v=C2ajwGF8n-4&pp=0gcJCUELAYcqIYzv",
+    "https://www.youtube.com/watch?v=J0DsL2_Oh3s",
+    "https://www.youtube.com/watch?v=RpXldAwanp0",
+    "https://www.youtube.com/playlist?list=PLdFhlvDF1TMXAWN9SA2iOFn3gzLs87AqW",
+    "https://www.youtube.com/watch?v=qFmaGbdeP5w",
+    "https://www.youtube.com/watch?v=1_9wfVlue7g",
+    "https://www.youtube.com/watch?v=S09lznr6QSQ",
+    "https://www.youtube.com/watch?v=-i_cf0G1x_I",
+    "https://www.youtube.com/watch?v=exu4LwwX6Xg",
+    "https://www.youtube.com/watch?v=-rXURR0niEE&pp=0gcJCUELAYcqIYzv",
+    "https://www.youtube.com/watch?v=Yxil82mjEVY",
+    "https://www.youtube.com/watch?v=Yaq2IdvCGxY",
+    "https://www.youtube.com/watch?v=fndjL3lSkrg"]
 output_dir      = '~\OneDrive\My Music\IMY2\Covers'
 temp_dir        = "./temp"
 filename_template = "{artist} - {title}"
@@ -16,3 +29,6 @@ ignore          = ["B_wd-ajoE6Q","1IywOvBtC9c", "wzBTWb-TVY8","FvXHuRW6uFw", "v8
 artist = "The Kid LAROI, Justin Bieber"
 title  = "STAY"
  
+[overrides.RpXldAwanp0]
+artist = "JoJo"
+title = "Leave (Get Out)"
